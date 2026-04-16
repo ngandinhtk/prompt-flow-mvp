@@ -1,10 +1,10 @@
-import { loadEnvConfig } from "@next/env";
+import { config } from "dotenv";
+import fetch from "node-fetch";
 
-// Load local env files when this module runs outside Next's normal bootstrap
-// (for example in direct Node execution or other server-side tooling).
-loadEnvConfig(process.cwd());
+// Load environment variables
+config({ path: ".env.local" });
 
-const DEFAULT_MODEL = process.env.GEMINI_MODEL || "gemini-flash-latest";
+const DEFAULT_MODEL = process.env.GEMINI_MODEL || "gemini-1.5-flash-latest";
 const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
 function getGeminiApiKey() {
@@ -42,40 +42,55 @@ export async function generateGeminiText(prompt: string, systemInstruction?: str
   const apiKey = getGeminiApiKey();
   const url = `${GEMINI_API_BASE}/${encodeURIComponent(DEFAULT_MODEL)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-  const response = await fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      contents: [
-        {
-          role: "user",
-          parts: [{ text: prompt }],
-        },
-      ],
-      ...(systemInstruction
-        ? {
-            systemInstruction: {
-              parts: [{ text: systemInstruction }],
-            },
-          }
-        : {}),
-    }),
-  });
+  console.log('Making request to:', url);
 
-  const responseText = await response.text();
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: prompt }],
+          },
+        ],
+        ...(systemInstruction
+          ? {
+              systemInstruction: {
+                parts: [{ text: systemInstruction }],
+              },
+            }
+          : {}),
+      }),
+    });
 
-  if (!response.ok) {
-    throw new Error(`Gemini API error (${response.status}): ${responseText}`);
+    console.log('Response status:', response.status);
+    console.log('Response ok:', response.ok);
+
+    const responseText = await response.text();
+    console.log('Response text preview:', responseText.substring(0, 200));
+
+    if (!response.ok) {
+      throw new Error(`Gemini API error (${response.status}): ${responseText}`);
+    }
+
+    if (!response.ok) {
+      throw new Error(`Gemini API error (${response.status}): ${responseText}`);
+    }
+
+    const data = responseText ? JSON.parse(responseText) : {};
+    const text = extractText(data);
+
+    if (!text) {
+      throw new Error("Gemini API returned no text.");
+    }
+
+    return text;
+  } catch (error) {
+    console.error('Fetch error details:', error);
+    throw error;
   }
-
-  const data = responseText ? JSON.parse(responseText) : {};
-  const text = extractText(data);
-
-  if (!text) {
-    throw new Error("Gemini API returned no text.");
-  }
-
-  return text;
 }
