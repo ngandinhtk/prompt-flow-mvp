@@ -4,7 +4,7 @@ import fetch from "node-fetch";
 // Load environment variables
 config({ path: ".env.local" });
 
-const DEFAULT_MODEL = process.env.GEMINI_MODEL || "gemini-flash-latest";
+const DEFAULT_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-latest";
 const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
 function getGeminiApiKey() {
