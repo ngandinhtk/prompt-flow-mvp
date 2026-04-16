@@ -42,55 +42,40 @@ export async function generateGeminiText(prompt: string, systemInstruction?: str
   const apiKey = getGeminiApiKey();
   const url = `${GEMINI_API_BASE}/${encodeURIComponent(DEFAULT_MODEL)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-  console.log('Making request to:', url);
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      contents: [
+        {
+          role: "user",
+          parts: [{ text: prompt }],
+        },
+      ],
+      ...(systemInstruction
+        ? {
+            systemInstruction: {
+              parts: [{ text: systemInstruction }],
+            },
+          }
+        : {}),
+    }),
+  });
 
-  try {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        contents: [
-          {
-            role: "user",
-            parts: [{ text: prompt }],
-          },
-        ],
-        ...(systemInstruction
-          ? {
-              systemInstruction: {
-                parts: [{ text: systemInstruction }],
-              },
-            }
-          : {}),
-      }),
-    });
+  const responseText = await response.text();
 
-    console.log('Response status:', response.status);
-    console.log('Response ok:', response.ok);
-
-    const responseText = await response.text();
-    console.log('Response text preview:', responseText.substring(0, 200));
-
-    if (!response.ok) {
-      throw new Error(`Gemini API error (${response.status}): ${responseText}`);
-    }
-
-    if (!response.ok) {
-      throw new Error(`Gemini API error (${response.status}): ${responseText}`);
-    }
-
-    const data = responseText ? JSON.parse(responseText) : {};
-    const text = extractText(data);
-
-    if (!text) {
-      throw new Error("Gemini API returned no text.");
-    }
-
-    return text;
-  } catch (error) {
-    console.error('Fetch error details:', error);
-    throw error;
+  if (!response.ok) {
+    throw new Error(`Gemini API error (${response.status}): ${responseText}`);
   }
+
+  const data = responseText ? JSON.parse(responseText) : {};
+  const text = extractText(data);
+
+  if (!text) {
+    throw new Error("Gemini API returned no text.");
+  }
+
+  return text;
 }
